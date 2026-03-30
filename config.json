@@ -1,0 +1,36 @@
+{
+  "indesign": {
+    "printerPreset": "",
+    "showPrintDialog": false,
+    "stopOnError": false
+  },
+  "photoshop": {
+    "actionSet": "",
+    "actionName": "",
+    "actionOptions": [
+      {
+        "label": "Add-jpg",
+        "actionSet": "Work",
+        "actionName": "Add-jpg"
+      },
+      {
+        "label": "Web-add",
+        "actionSet": "Work",
+        "actionName": "Web-add"
+      }
+    ],
+    "stopOnError": false,
+    "saveAfterRun": false
+  },
+  "acrobat": {
+    "targetPreset": "208x282mm",
+    "marginTopMm": 7.41,
+    "marginBottomMm": 7.41,
+    "marginLeftMm": 7.41,
+    "marginRightMm": 7.41,
+    "pageBox": "Crop",
+    "saveMode": "overwrite",
+    "outputSuffix": "",
+    "outputDirectory": ""
+  }
+}
