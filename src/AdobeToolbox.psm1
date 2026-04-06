@@ -12,6 +12,7 @@ function Get-AdobeToolboxPaths {
         LogPath                = Join-Path $RootPath "logs\toolbox.log"
         RuntimeDirectory       = Join-Path $RootPath "runtime"
         InDesignTemplatePath   = Join-Path $RootPath "src\templates\indesign\print-open-docs.jsx"
+        InDesignPdfTemplatePath = Join-Path $RootPath "src\templates\indesign\export-open-docs-pdf.jsx"
         InDesignBridgeTemplatePath = Join-Path $RootPath "src\templates\indesign\toolbox-bridge.jsx"
         PhotoshopTemplatePath  = Join-Path $RootPath "src\templates\photoshop\apply-action-open-docs.jsx"
         InDesignAdapterPath    = Join-Path $RootPath "src\automation\indesign\run-jsx.vbs"
@@ -61,6 +62,16 @@ function Get-AdobeToolboxConfig {
     }
 
     return $config
+}
+
+function Test-DirectoryPathPopulated {
+    param([string]$Path)
+
+    if ([string]::IsNullOrWhiteSpace($Path)) {
+        return $false
+    }
+
+    return (Test-Path -LiteralPath $Path -PathType Container)
 }
 
 function Open-AdobeToolboxConfig {
@@ -347,12 +358,13 @@ function Invoke-InDesignBridgeTask {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)] [string]$RootPath,
-        [Parameter(Mandatory)] [psobject]$ConfigSection
+        [Parameter(Mandatory)] [psobject]$ConfigSection,
+        [Parameter(Mandatory)] [string]$TaskName
     )
 
     $paths = Get-AdobeToolboxPaths -RootPath $RootPath
     $queuePayload = [pscustomobject]@{
-        task   = "print-open-docs"
+        task   = $TaskName
         config = $ConfigSection
     }
 
@@ -440,7 +452,7 @@ function Invoke-InDesignTask {
     Ensure-InDesignBridgeTemplate -RootPath $RootPath | Out-Null
 
     if (Test-InDesignBridgeAlive -RootPath $RootPath) {
-        $result = Invoke-InDesignBridgeTask -RootPath $RootPath -ConfigSection $inDesignConfig
+        $result = Invoke-InDesignBridgeTask -RootPath $RootPath -ConfigSection $inDesignConfig -TaskName "print-open-docs"
         Write-AdobeToolboxLog -RootPath $RootPath -Result $result
         return $result
     }
@@ -456,6 +468,83 @@ function Invoke-InDesignTask {
             $result.failureCount = 1
             $result.items += [pscustomobject]@{
                 name       = "InDesign"
+                status     = "error"
+                message    = $bridgeHint
+                outputPath = ""
+            }
+        }
+        $result.message = $bridgeHint
+    }
+
+    Write-AdobeToolboxLog -RootPath $RootPath -Result $result
+    return $result
+}
+
+function Invoke-InDesignPdfTask {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] [string]$RootPath)
+
+    if (-not (Test-AppIsRunning -ProcessNames @("InDesign"))) {
+        $notRunning = New-AdobeTaskResult -App "InDesign PDF" -Ok:$false -Message "InDesign is not running. Open InDesign and the target documents, then retry."
+        $notRunning.failureCount = 1
+        $notRunning.items += [pscustomobject]@{
+            name       = "InDesign"
+            status     = "error"
+            message    = "Could not attach because InDesign is not running."
+            outputPath = ""
+        }
+        $psResult = [pscustomobject]$notRunning
+        Write-AdobeToolboxLog -RootPath $RootPath -Result $psResult
+        return $psResult
+    }
+
+    $paths = Get-AdobeToolboxPaths -RootPath $RootPath
+    $config = Get-AdobeToolboxConfig -RootPath $RootPath
+
+    if (-not (Test-DirectoryPathPopulated -Path ([string]$config.indesign.pdfOutputFolder))) {
+        $invalid = New-AdobeTaskResult -App "InDesign PDF" -Ok:$false -Message "indesign.pdfOutputFolder must point to an existing folder."
+        $invalid.failureCount = 1
+        $invalid.items += [pscustomobject]@{
+            name       = "config.json"
+            status     = "error"
+            message    = "Missing or invalid indesign.pdfOutputFolder."
+            outputPath = ""
+        }
+        $result = [pscustomobject]$invalid
+        Write-AdobeToolboxLog -RootPath $RootPath -Result $result
+        return $result
+    }
+
+    $runtimeScriptPath = Join-Path $paths.RuntimeDirectory "indesign-pdf-run.jsx"
+    $resultPath = Join-Path $paths.RuntimeDirectory "indesign-pdf-result.json"
+    $inDesignConfig = [pscustomobject]@{
+        pdfOutputFolder       = [string]$config.indesign.pdfOutputFolder
+        pdfPresetName         = [string]$config.indesign.pdfPresetName
+        pdfPageRange          = [string]$config.indesign.pdfPageRange
+        pdfExportAsSinglePages = [bool]$config.indesign.pdfExportAsSinglePages
+        pdfOverwriteExisting  = [bool]$config.indesign.pdfOverwriteExisting
+        stopOnError           = [bool]$config.indesign.stopOnError
+    }
+
+    Ensure-InDesignBridgeTemplate -RootPath $RootPath | Out-Null
+
+    if (Test-InDesignBridgeAlive -RootPath $RootPath) {
+        $result = Invoke-InDesignBridgeTask -RootPath $RootPath -ConfigSection $inDesignConfig -TaskName "export-open-docs-pdf"
+        Write-AdobeToolboxLog -RootPath $RootPath -Result $result
+        return $result
+    }
+
+    New-RuntimeTemplateFile -TemplatePath $paths.InDesignPdfTemplatePath -RuntimePath $runtimeScriptPath -ConfigSection $inDesignConfig | Out-Null
+    $result = Invoke-WScriptAdapter -AdapterPath $paths.InDesignAdapterPath -Arguments @($runtimeScriptPath, $resultPath) -ResultPath $resultPath -AppName "InDesign PDF"
+
+    if (-not $result.ok -and (Test-AppIsRunning -ProcessNames @("InDesign"))) {
+        $bridgeHint = "Could not attach directly to InDesign. Run runtime\\AdobeToolboxBridge.jsx once from InDesign Scripts Panel, or install it into InDesign startup/scripts folders for persistent control."
+        if ($result.items.Count -gt 0) {
+            $result.items[0].message = $bridgeHint
+        } else {
+            $result.failureCount = 1
+            $result.items += [pscustomobject]@{
+                name       = "InDesign PDF"
                 status     = "error"
                 message    = $bridgeHint
                 outputPath = ""
@@ -600,7 +689,7 @@ function Invoke-AdobeTask {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [ValidateSet("InDesign", "Photoshop", "Acrobat")]
+        [ValidateSet("InDesign", "InDesignPdf", "Photoshop", "Acrobat")]
         [string]$TaskName,
 
         [Parameter(Mandatory)]
@@ -613,6 +702,7 @@ function Invoke-AdobeTask {
 
     switch ($TaskName) {
         "InDesign" { return Invoke-InDesignTask -RootPath $RootPath }
+        "InDesignPdf" { return Invoke-InDesignPdfTask -RootPath $RootPath }
         "Photoshop" {
             return Invoke-PhotoshopTask `
                 -RootPath $RootPath `

@@ -2,7 +2,12 @@
   "indesign": {
     "printerPreset": "",
     "showPrintDialog": false,
-    "stopOnError": false
+    "stopOnError": false,
+    "pdfOutputFolder": "C:\\Users\\admin\\Desktop\\PDF",
+    "pdfPresetName": "고품질 인쇄",
+    "pdfPageRange": "All",
+    "pdfExportAsSinglePages": false,
+    "pdfOverwriteExisting": true
   },
   "photoshop": {
     "actionSet": "",
