@@ -6,7 +6,7 @@
     "pdfOutputFolder": "C:\\Users\\admin\\Desktop\\PDF",
     "pdfPresetName": "고품질 인쇄",
     "pdfPageRange": "All",
-    "pdfExportAsSinglePages": true,
+    "pdfExportAsSinglePages": false,
     "pdfOverwriteExisting": true
   },
   "photoshop": {

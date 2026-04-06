@@ -70,7 +70,7 @@ powershell -ExecutionPolicy Bypass -File .\install-acrobat-helper.ps1
     "pdfOutputFolder": "D:\\InDesign PDF Output",
     "pdfPresetName": "고품질 인쇄",
     "pdfPageRange": "All",
-    "pdfExportAsSinglePages": true,
+    "pdfExportAsSinglePages": false,
     "pdfOverwriteExisting": true
   },
   "photoshop": {
