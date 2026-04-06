@@ -5,6 +5,7 @@
 ## What It Does
 
 - InDesign: prints every currently open document.
+- InDesign PDF: exports every currently open document to PDF with a shared preset and output folder.
 - Photoshop: applies a selected configured action to every currently open document.
 - Acrobat: crops every currently open PDF, saves the original file, and closes it.
 
@@ -12,6 +13,7 @@
 
 - The launcher does not open InDesign, Photoshop, or Acrobat for you.
 - Each button only runs if the target app is already open.
+- InDesign PDF exports only to the folder configured in `config.json`.
 - Photoshop can use one or more configured action options, and the launcher will let you choose one before running.
 - Acrobat uses fixed crop margins and then saves/closes each open document.
 
@@ -64,7 +66,12 @@ powershell -ExecutionPolicy Bypass -File .\install-acrobat-helper.ps1
   "indesign": {
     "printerPreset": "",
     "showPrintDialog": false,
-    "stopOnError": false
+    "stopOnError": false,
+    "pdfOutputFolder": "D:\\InDesign PDF Output",
+    "pdfPresetName": "고품질 인쇄",
+    "pdfPageRange": "All",
+    "pdfExportAsSinglePages": true,
+    "pdfOverwriteExisting": true
   },
   "photoshop": {
     "actionSet": "",
@@ -104,6 +111,7 @@ powershell -ExecutionPolicy Bypass -File .\install-acrobat-helper.ps1
 - `config.json`: shared settings.
 - `src/AdobeToolbox.psm1`: main task logic, logging, and adapter orchestration.
 - `src/templates/indesign/print-open-docs.jsx`: InDesign JSX template.
+- `src/templates/indesign/export-open-docs-pdf.jsx`: InDesign PDF export JSX template.
 - `src/templates/photoshop/apply-action-open-docs.jsx`: Photoshop JSX template.
 - `src/automation/indesign/run-jsx.vbs`: attach-to-running InDesign wrapper.
 - `src/automation/photoshop/run-jsx.vbs`: attach-to-running Photoshop wrapper.
@@ -113,5 +121,6 @@ powershell -ExecutionPolicy Bypass -File .\install-acrobat-helper.ps1
 ## Caveats
 
 - All three apps are driven through attach-to-running automation wrappers. If a COM/OLE bridge is blocked on a specific machine, the launcher will report the error in the status panel and the log.
+- InDesign PDF export requires `indesign.pdfOutputFolder` to point to an existing folder and `indesign.pdfPresetName` to match an installed Adobe PDF preset exactly.
 - Photoshop action set and action names must exactly match what is shown in the Actions panel, including spaces.
 - Acrobat currently follows `crop -> save original -> close`, and the copy-save fields are left blank for compatibility.

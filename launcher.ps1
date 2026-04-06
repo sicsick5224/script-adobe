@@ -77,7 +77,7 @@ function Select-PhotoshopAction {
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "Adobe Toolbox v1"
-$form.Size = New-Object System.Drawing.Size(520, 410)
+$form.Size = New-Object System.Drawing.Size(520, 480)
 $form.StartPosition = "CenterScreen"
 $form.FormBorderStyle = "FixedDialog"
 $form.MaximizeBox = $false
@@ -120,7 +120,7 @@ function New-ToolboxButton {
 }
 
 $statusBox = New-Object System.Windows.Forms.TextBox
-$statusBox.Location = New-Object System.Drawing.Point(24, 236)
+$statusBox.Location = New-Object System.Drawing.Point(24, 302)
 $statusBox.Size = New-Object System.Drawing.Size(460, 92)
 $statusBox.Multiline = $true
 $statusBox.ScrollBars = "Vertical"
@@ -135,11 +135,24 @@ function Set-StatusText {
     $statusBox.Text = $Text
 }
 
+function Get-TaskDisplayName {
+    param([string]$TaskName)
+
+    switch ($TaskName) {
+        "InDesign" { return "InDesign" }
+        "InDesignPdf" { return "InDesign PDF" }
+        "Photoshop" { return "Photoshop" }
+        "Acrobat" { return "Acrobat" }
+        default { return $TaskName }
+    }
+}
+
 function Invoke-TaskAndReport {
-    param([ValidateSet("InDesign", "Photoshop", "Acrobat")] [string]$TaskName)
+    param([ValidateSet("InDesign", "InDesignPdf", "Photoshop", "Acrobat")] [string]$TaskName)
 
     try {
-        Set-StatusText ("Running {0} task..." -f $TaskName)
+        $taskDisplayName = Get-TaskDisplayName -TaskName $TaskName
+        Set-StatusText ("Running {0} task..." -f $taskDisplayName)
 
         if ($TaskName -eq "Photoshop") {
             $config = Get-AdobeToolboxConfig -RootPath $PSScriptRoot
@@ -171,7 +184,7 @@ function Invoke-TaskAndReport {
 
         [void][System.Windows.Forms.MessageBox]::Show(
             $summary,
-            ("{0} Result" -f $TaskName),
+            ("{0} Result" -f $taskDisplayName),
             [System.Windows.Forms.MessageBoxButtons]::OK,
             $icon
         )
@@ -188,17 +201,19 @@ function Invoke-TaskAndReport {
 }
 
 $indesignButton = New-ToolboxButton -Text "Run InDesign" -X 24 -Y 104 -BackColor "#9C3D2F"
-$photoshopButton = New-ToolboxButton -Text "Run Photoshop" -X 264 -Y 104 -BackColor "#0B4F7D"
-$acrobatButton = New-ToolboxButton -Text "Run Acrobat" -X 24 -Y 170 -BackColor "#7E2525"
-$settingsButton = New-ToolboxButton -Text "Open Settings" -X 264 -Y 170 -BackColor "#5E6B5C"
+$indesignPdfButton = New-ToolboxButton -Text "Run InDesign PDF" -X 264 -Y 104 -BackColor "#C16A1E"
+$photoshopButton = New-ToolboxButton -Text "Run Photoshop" -X 24 -Y 170 -BackColor "#0B4F7D"
+$acrobatButton = New-ToolboxButton -Text "Run Acrobat" -X 264 -Y 170 -BackColor "#7E2525"
+$settingsButton = New-ToolboxButton -Text "Open Settings" -X 24 -Y 236 -BackColor "#5E6B5C"
 $logButton = New-Object System.Windows.Forms.Button
 $logButton.Text = "View Recent Log"
-$logButton.Location = New-Object System.Drawing.Point(344, 336)
+$logButton.Location = New-Object System.Drawing.Point(344, 404)
 $logButton.Size = New-Object System.Drawing.Size(140, 28)
 $logButton.Font = New-Object System.Drawing.Font("Segoe UI", 9)
 $logButton.FlatStyle = "Flat"
 
 $indesignButton.Add_Click({ Invoke-TaskAndReport -TaskName "InDesign" })
+$indesignPdfButton.Add_Click({ Invoke-TaskAndReport -TaskName "InDesignPdf" })
 $photoshopButton.Add_Click({ Invoke-TaskAndReport -TaskName "Photoshop" })
 $acrobatButton.Add_Click({ Invoke-TaskAndReport -TaskName "Acrobat" })
 $settingsButton.Add_Click({
@@ -211,6 +226,7 @@ $logButton.Add_Click({
 })
 
 $form.Controls.Add($indesignButton)
+$form.Controls.Add($indesignPdfButton)
 $form.Controls.Add($photoshopButton)
 $form.Controls.Add($acrobatButton)
 $form.Controls.Add($settingsButton)
