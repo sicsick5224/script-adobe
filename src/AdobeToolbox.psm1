@@ -359,7 +359,8 @@ function Invoke-InDesignBridgeTask {
     param(
         [Parameter(Mandatory)] [string]$RootPath,
         [Parameter(Mandatory)] [psobject]$ConfigSection,
-        [Parameter(Mandatory)] [string]$TaskName
+        [Parameter(Mandatory)] [string]$TaskName,
+        [int]$TimeoutSeconds = 90
     )
 
     $paths = Get-AdobeToolboxPaths -RootPath $RootPath
@@ -374,7 +375,7 @@ function Invoke-InDesignBridgeTask {
 
     $queuePayload | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $paths.InDesignBridgeQueuePath -Encoding UTF8
 
-    $timeoutAt = (Get-Date).AddSeconds(90)
+    $timeoutAt = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Get-Date) -lt $timeoutAt) {
         if (Test-Path -LiteralPath $paths.InDesignBridgeResultPath) {
             $raw = Get-Content -LiteralPath $paths.InDesignBridgeResultPath -Raw
@@ -388,7 +389,7 @@ function Invoke-InDesignBridgeTask {
     $timeout.items += [pscustomobject]@{
         name       = "InDesign bridge"
         status     = "error"
-        message    = "The bridge is not responding. Run AdobeToolboxBridge.jsx from InDesign Scripts Panel once, or restart InDesign if the startup helper was installed."
+        message    = "The bridge did not finish within $TimeoutSeconds seconds. Run AdobeToolboxBridge.jsx from InDesign Scripts Panel once, or restart InDesign if the startup helper was installed."
         outputPath = ""
     }
     return [pscustomobject]$timeout
@@ -452,7 +453,7 @@ function Invoke-InDesignTask {
     Ensure-InDesignBridgeTemplate -RootPath $RootPath | Out-Null
 
     if (Test-InDesignBridgeAlive -RootPath $RootPath) {
-        $result = Invoke-InDesignBridgeTask -RootPath $RootPath -ConfigSection $inDesignConfig -TaskName "print-open-docs"
+        $result = Invoke-InDesignBridgeTask -RootPath $RootPath -ConfigSection $inDesignConfig -TaskName "print-open-docs" -TimeoutSeconds 300
         Write-AdobeToolboxLog -RootPath $RootPath -Result $result
         return $result
     }
@@ -529,7 +530,7 @@ function Invoke-InDesignPdfTask {
     Ensure-InDesignBridgeTemplate -RootPath $RootPath | Out-Null
 
     if (Test-InDesignBridgeAlive -RootPath $RootPath) {
-        $result = Invoke-InDesignBridgeTask -RootPath $RootPath -ConfigSection $inDesignConfig -TaskName "export-open-docs-pdf"
+        $result = Invoke-InDesignBridgeTask -RootPath $RootPath -ConfigSection $inDesignConfig -TaskName "export-open-docs-pdf" -TimeoutSeconds 1200
         Write-AdobeToolboxLog -RootPath $RootPath -Result $result
         return $result
     }
